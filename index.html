@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ToDoo</title>
+<style>
+  :root{
+    --bg:#FFFDF4;
+    --ink:#2b2b2b;
+    --muted:#6d6d6d;
+    --card:#fff9cc;
+    --y1:#FFF6B3; /* pale */
+    --y2:#FFE98A; /* soft sticky */
+    --y3:#FFD95C; /* warm */
+    --y4:#FFCC3D; /* rich */
+    --y5:#FFBF1F; /* deep */
+    --accent:#2f7d31;
+    --danger:#b32020;
+    --shadow:0 6px 16px rgba(0,0,0,.12);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  header{
+    position:sticky; top:0; z-index:5;
+    background:linear-gradient(180deg,#fffef3,rgba(255,255,240,.7));
+    backdrop-filter:saturate(1.2) blur(6px);
+    border-bottom:1px solid #eee6b8;
+    padding:10px 14px;
+    display:flex; gap:10px; align-items:center; justify-content:space-between;
+  }
+  .brand{display:flex; align-items:center; gap:10px}
+  .logo{
+    width:38px;height:38px;border-radius:12px;
+    background:linear-gradient(145deg,var(--y2),var(--y4));
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.7), var(--shadow);
+    display:grid; place-items:center; font-weight:900; letter-spacing:.5px;
+  }
+  .logo span{font-size:14px}
+  .brand h1{font-size:20px;margin:0;letter-spacing:.3px}
+  .actions{display:flex;gap:8px; align-items:center; flex-wrap:wrap}
+  button, .btn{
+    appearance:none; border:0; border-radius:14px; padding:10px 12px;
+    background:#fff; box-shadow: var(--shadow); color:var(--ink); font-weight:600;
+    cursor:pointer;
+  }
+  .btn-ghost{background:transparent; box-shadow:none; border:1px dashed #e3d47a}
+  .btn-accent{background:var(--accent); color:white}
+  .btn-danger{background:var(--danger); color:white}
+  .icon{font-family:ui-sans-serif,system-ui; font-weight:900}
+  main{padding:12px 12px 80px}
+  .group-list{
+    display:grid; grid-template-columns:repeat(2, minmax(0,1fr));
+    gap:12px;
+  }
+  @media(min-width:700px){ .group-list{grid-template-columns:repeat(3,minmax(0,1fr));} }
+  .group{
+    background: #fffef0;
+    border:1px solid #f1e7a2;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow:hidden;
+    display:flex; flex-direction:column; min-height:140px;
+  }
+  .group-head{
+    display:flex; align-items:center; gap:8px; justify-content:space-between;
+    padding:12px 12px 8px 12px; border-bottom:1px dashed #efe4a0;
+  }
+  .group-title{
+    font-weight:800; font-size:16px; letter-spacing:.2px;
+  }
+  .group-actions{display:flex; gap:6px; align-items:center}
+  .task-list{display:flex;flex-direction:column; gap:10px; padding:12px}
+  .card{
+    border-radius:16px; padding:10px 12px;
+    background:var(--card);
+    box-shadow: 0 2px 0 rgba(255,255,255,.7) inset, var(--shadow);
+    border-left:6px solid rgba(0,0,0,.08);
+    transition: opacity 0.2s ease;
+  }
+  .card[data-color="y1"]{background:var(--y1)}
+  .card[data-color="y2"]{background:var(--y2)}
+  .card[data-color="y3"]{background:var(--y3)}
+  .card[data-color="y4"]{background:var(--y4)}
+  .card[data-color="y5"]{background:var(--y5)}
+  .card-head{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .title{font-weight:800; font-size:15px; word-break:break-word}
+  .meta{font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; margin-top:6px}
+  .chip{padding:2px 6px; border-radius:10px; background:rgba(0,0,0,.08)}
+  .tools{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap}
+  .tiny{padding:6px 8px; border-radius:10px; font-size:12px}
+  .tools button.done-active { color: green; font-weight: bold; }
+  .fab{
+    position:fixed; right:16px; bottom:16px; width:58px; height:58px; border-radius:50%;
+    display:grid; place-items:center; font-size:26px; color:#1a1a1a;
+    background:linear-gradient(180deg,var(--y2),var(--y3));
+    box-shadow:0 12px 32px rgba(0,0,0,.24), inset 0 2px 0 rgba(255,255,255,.7);
+    border:1px solid #f0d87a;
+    z-index:9;
+  }
+  /* sheet / modal */
+  dialog{
+    width:min(620px, 96vw);
+    border:0; border-radius:18px; padding:0; overflow:hidden;
+    box-shadow:0 28px 64px rgba(0,0,0,.4);
+    background:#fffef8;
+  }
+  .sheet{
+    padding:14px; display:flex; flex-direction:column; gap:10px;
+  }
+  .sheet h2{margin:0 0 6px 0; font-size:18px}
+  label{font-size:13px; color:#4a4a4a}
+  input[type="text"], input[type="datetime-local"], select{
+    width:100%; padding:12px 12px; border-radius:12px; border:1px solid #eadf9a; background:#fffdf2;
+    font-size:14px;
+  }
+  .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .row-3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+  .switch{display:flex; align-items:center; gap:8px}
+  .footer{display:flex; justify-content:space-between; gap:10px; margin-top:6px}
+  .hint{font-size:12px; color:var(--muted)}
+  .empty{
+    padding:26px; text-align:center; color:#8b7f38; font-size:13px;
+  }
+  .pill{
+    padding:3px 8px; border-radius:999px; background:#fff7b8; border:1px solid #f2e38e; font-size:12px;
+  }
+  /* highlight due */
+  .due{outline:2px dashed #b36b00; outline-offset:2px}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo"><span>TD</span></div>
+      <h1>ToDoo</h1>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="permBtn">🔔 Enable Sound/Notifications</button>
+      <button class="btn" id="addGroupBtn">➕ New Group</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="groupList" class="group-list"></div>
+    <div class="empty" id="emptyState" style="display:none;">
+      No groups yet. Tap <span class="pill">New Group</span> to get started.
+    </div>
+  </main>
+
+  <button class="fab" id="addTaskFab" title="Add Task">＋</button>
+
+  <!-- Add/Edit Task -->
+  <dialog id="taskDialog">
+    <form class="sheet" method="dialog" id="taskForm">
+      <h2 id="taskDialogTitle">New Task</h2>
+      <input type="hidden" id="taskId">
+      <div class="row">
+        <div>
+          <label>Task title</label>
+          <input id="taskTitle" type="text" placeholder="e.g. Buy milk" required />
+        </div>
+        <div>
+          <label>Group</label>
+          <select id="taskGroup" required></select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Reminder (date & time)</label>
+          <input id="taskWhen" type="datetime-local" required />
+        </div>
+        <div style="display:flex;align-items:end;gap:10px">
+          <label class="switch"><input id="taskDaily" type="checkbox"> Repeat daily</label>
+        </div>
+      </div>
+      <div class="row-3">
+        <div>
+          <label>Color</label>
+          <select id="taskColor">
+            <option value="y1">Pale Yellow</option>
+            <option value="y2" selected>Sticky Yellow</option>
+            <option value="y3">Warm Yellow</option>
+            <option value="y4">Rich Yellow</option>
+            <option value="y5">Deep Yellow</option>
+          </select>
+        </div>
+        <div>
+          <label>Ringtone</label>
+          <select id="taskTone">
+            <option value="beep">Soft Beep</option>
+            <option value="chime">Short Chime</option>
+            <option value="none">Silent</option>
+          </select>
+        </div>
+        <div>
+          <label>Notify</label>
+          <select id="taskNotify">
+            <option value="both" selected>Sound + Notification</option>
+            <option value="sound">Sound only</option>
+            <option value="note">Notification only</option>
+          </select>
+        </div>
+      </div>
+      <div class="footer">
+        <button class="btn" value="cancel">Cancel</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-danger" id="deleteTaskBtn" style="display:none">Delete</button>
+          <button class="btn btn-accent" id="saveTaskBtn" value="default">Save</button>
+        </div>
+      </div>
+      <div class="hint">Reminders run locally while the page is open. Daily tasks auto-reschedule for the next day after they fire.</div>
+    </form>
+  </dialog>
+
+  <!-- Add/Rename Group -->
+  <dialog id="groupDialog">
+    <form class="sheet" method="dialog" id="groupForm">
+      <h2 id="groupDialogTitle">New Group</h2>
+      <input type="hidden" id="groupId">
+      <div>
+        <label>Group name</label>
+        <input id="groupName" type="text" placeholder="e.g. Personal" required />
+      </div>
+      <div class="footer">
+        <button class="btn" value="cancel">Cancel</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-danger" id="deleteGroupBtn" style="display:none">Delete</button>
+          <button class="btn btn-accent" id="saveGroupBtn" value="default">Save</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+<script>
+/* ===================== Storage & State ===================== */
+const STORAGE_KEY = 'todoO_v1';
+let state = loadState();
+let audio = { ctx:null, enabled:false };
+
+function loadState(){
+  const s = localStorage.getItem(STORAGE_KEY);
+  if(s){ try { return JSON.parse(s); } catch(e){} }
+  return { groups:[], soundEnabled:false, notified:{} };
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+/* ===================== Utilities ===================== */
+const uid = () => Math.random().toString(36).slice(2,10);
+const qs = (sel,el=document)=>el.querySelector(sel);
+const qsa = (sel,el=document)=>[...el.querySelectorAll(sel)];
+const fmtDateTime = (iso) => {
+  try{ if(!iso) return '—'; const d = new Date(iso); return d.toLocaleString(); }catch{ return iso; }
+};
+
+/* ===================== Notifications & Sound ===================== */
+const permBtn = document.getElementById('permBtn');
+permBtn.addEventListener('click', async () => {
+  try{
+    if('Notification' in window){
+      if(Notification.permission === 'default'){ await Notification.requestPermission(); }
+    }
+    enableSoundEngine();
+    alert('Sound and notifications are enabled (subject to browser settings).');
+  }catch(e){ console.warn(e); }
+});
+
+function enableSoundEngine(){
+  if(!audio.ctx){ try{ audio.ctx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ console.warn('AudioContext not available'); } }
+  if(audio.ctx?.state === 'suspended'){ audio.ctx.resume(); }
+  audio.enabled = !!audio.ctx && audio.ctx.state === 'running';
+  state.soundEnabled = audio.enabled; saveState();
+}
+
+function playTone(kind='beep'){
+  if(!state.soundEnabled || !audio.ctx) return;
+  const ctx = audio.ctx;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  let freq = 880, dur = 0.25;
+  if(kind==='chime'){ freq=660; dur=0.35; }
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+dur);
+  o.start(); o.stop(ctx.currentTime+dur+0.02);
+}
+
+function notify(title, body){
+  if('Notification' in window && Notification.permission === 'granted'){ try { new Notification(title, { body }); } catch {} } 
+  else { alert(`${title}\n\n${body}`); }
+}
+
+/* ===================== Rendering ===================== */
+const groupListEl = document.getElementById('groupList');
+const emptyStateEl = document.getElementById('emptyState');
+
+function render(){
+  groupListEl.innerHTML = '';
+  emptyStateEl.style.display = state.groups.length ? 'none' : 'block';
+
+  state.groups.forEach(g=>{
+    const card = document.createElement('section');
+    card.className = 'group';
+    card.innerHTML = `
+      <div class="group-head">
+        <div class="group-title">${escapeHtml(g.name)}</div>
+        <div class="group-actions">
+          <button class="tiny btn" data-act="add-task" data-gid="${g.id}">＋</button>
+          <button class="tiny btn" data-act="rename-group" data-gid="${g.id}">✏️</button>
+          <button class="tiny btn btn-danger" data-act="delete-group" data-gid="${g.id}">🗑</button>
+        </div>
+      </div>
+      <div class="task-list" data-gid="${g.id}"></div>
+    `;
+    groupListEl.appendChild(card);
+
+    const list = qs('.task-list', card);
+    g.tasks.sort((a,b)=> new Date(a.when||0) - new Date(b.when||0));
+    g.tasks.forEach((t,idx)=>{
+      const dueSoon = isDue(t) && !t.doneForNow;
+      const el = document.createElement('article');
+      el.className = 'card' + (dueSoon ? ' due' : '');
+      el.dataset.color = t.color || 'y2';
+      el.innerHTML = `
+        <div class="card-head">
+          <div class="title">${escapeHtml(t.title)}</div>
+          <div class="meta">
+            <span class="chip">${escapeHtml(g.name)}</span>
+            <span>${t.daily ? '⟳' : ''}</span>
+          </div>
+        </div>
+        <div class="meta">
+          <span>⏰ ${fmtDateTime(t.when)}</span>
+          ${t.tone!=='none' ? `<span class="chip">🔊</span>` : ''}
+        </div>
+        <div class="tools">
+          <button class="tiny btn" data-act="edit-task" data-gid="${g.id}" data-tid="${t.id}">✏️</button>
+          <button class="tiny btn btn-danger" data-act="del-task" data-gid="${g.id}" data-tid="${t.id}">🗑</button>
+          <button class="tiny btn" data-act="bump-up" data-gid="${g.id}" data-tid="${t.id}">⬆️</button>
+          <button class="tiny btn" data-act="bump-down" data-gid="${g.id}" data-tid="${t.id}">⬇️</button>
+          <button class="tiny btn" data-act="move" data-gid="${g.id}" data-tid="${t.id}">↪</button>
+          <button class="tiny btn ${t.doneForNow?'done-active':''}" data-act="mark-now" data-gid="${g.id}" data-tid="${t.id}">✔</button>
+        </div>
+      `;
+      list.appendChild(el);
+    });
+  });
+}
+
+function isDue(task){
+  if(!task.when) return false;
+  const d = new Date(task.when); return d <= new Date();
+}
+
+/* ===================== Event Delegation ===================== */
+groupListEl.addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  const act = btn.dataset.act, gid = btn.dataset.gid, tid = btn.dataset.tid;
+  if(!act) return;
+
+  const g = state.groups.find(g=>g.id===gid); if(!g) return;
+
+  if(act==='add-task'){ openTaskDialog(g.id); }
+  else if(act==='edit-task' && tid){ openTaskDialog(g.id, tid); }
+  else if(act==='del-task' && tid){ deleteTask(g.id, tid); }
+  else if(act==='bump-up' && tid){ bumpTask(g.id, tid, -1); }
+  else if(act==='bump-down' && tid){ bumpTask(g.id, tid, 1); }
+  else if(act==='move' && tid){ alert('Move feature not implemented yet.'); }
+  else if(act==='mark-now' && tid){
+    const t = g.tasks.find(t=>t.id===tid); if(!t) return;
+    t.doneForNow = !t.doneForNow;
+    saveState(); render();
+  }
+  else if(act==='rename-group'){ openGroupDialog(g.id); }
+  else if(act==='delete-group'){ deleteGroup(g.id); }
+});
+
+/* ===================== Fab Buttons ===================== */
+document.getElementById('addGroupBtn').addEventListener('click', ()=>openGroupDialog());
+document.getElementById('addTaskFab').addEventListener('click', ()=>{
+  if(state.groups.length) openTaskDialog(state.groups[0].id);
+  else alert('Add a group first!');
+});
+
+/* ===================== Dialogs ===================== */
+const taskDialog = qs('#taskDialog'), taskForm = qs('#taskForm');
+const groupDialog = qs('#groupDialog'), groupForm = qs('#groupForm');
+
+function openTaskDialog(gid, tid=null){
+  const t = tid ? state.groups.find(g=>g.id===gid).tasks.find(t=>t.id===tid) : null;
+  qs('#taskDialogTitle', taskDialog).textContent = t ? 'Edit Task' : 'New Task';
+  qs('#taskId', taskDialog).value = tid||'';
+  qs('#taskTitle', taskDialog).value = t?.title||'';
+  qs('#taskGroup', taskDialog).innerHTML = state.groups.map(g=>`<option value="${g.id}" ${g.id===gid?'selected':''}>${escapeHtml(g.name)}</option>`).join('');
+  qs('#taskWhen', taskDialog).value = t?.when||'';
+  qs('#taskDaily', taskDialog).checked = t?.daily||false;
+  qs('#taskColor', taskDialog).value = t?.color||'y2';
+  qs('#taskTone', taskDialog).value = t?.tone||'beep';
+  qs('#taskNotify', taskDialog).value = t?.notify||'both';
+  qs('#deleteTaskBtn', taskDialog).style.display = tid?'inline-flex':'none';
+  taskDialog.showModal();
+}
+
+taskForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  const tid = qs('#taskId', taskDialog).value;
+  const gid = qs('#taskGroup', taskDialog).value;
+  const g = state.groups.find(g=>g.id===gid); if(!g) return;
+
+  if(tid){
+    const t = g.tasks.find(t=>t.id===tid); if(!t) return;
+    t.title = qs('#taskTitle', taskDialog).value;
+    t.when = qs('#taskWhen', taskDialog).value;
+    t.daily = qs('#taskDaily', taskDialog).checked;
+    t.color = qs('#taskColor', taskDialog).value;
+    t.tone = qs('#taskTone', taskDialog).value;
+    t.notify = qs('#taskNotify', taskDialog).value;
+  } else {
+    const t = {
+      id:uid(),
+      title:qs('#taskTitle', taskDialog).value,
+      when:qs('#taskWhen', taskDialog).value,
+      daily:qs('#taskDaily', taskDialog).checked,
+      color:qs('#taskColor', taskDialog).value,
+      tone:qs('#taskTone', taskDialog).value,
+      notify:qs('#taskNotify', taskDialog).value,
+      doneForNow:false
+    };
+    g.tasks.push(t);
+  }
+  saveState(); render(); taskDialog.close();
+});
+
+qs('#deleteTaskBtn', taskDialog).addEventListener('click', ()=>{
+  const tid = qs('#taskId', taskDialog).value;
+  const gid = qs('#taskGroup', taskDialog).value;
+  deleteTask(gid, tid); taskDialog.close();
+});
+
+function deleteTask(gid, tid){
+  const g = state.groups.find(g=>g.id===gid); if(!g) return;
+  g.tasks = g.tasks.filter(t=>t.id!==tid); saveState(); render();
+}
+function bumpTask(gid, tid, dir){
+  const g = state.groups.find(g=>g.id===gid); if(!g) return;
+  const idx = g.tasks.findIndex(t=>t.id===tid); if(idx===-1) return;
+  const newIdx = idx+dir; if(newIdx<0||newIdx>=g.tasks.length) return;
+  [g.tasks[idx], g.tasks[newIdx]] = [g.tasks[newIdx], g.tasks[idx]];
+  saveState(); render();
+}
+
+/* ===================== Groups ===================== */
+function openGroupDialog(gid=null){
+  const g = gid ? state.groups.find(g=>g.id===gid) : null;
+  qs('#groupDialogTitle', groupDialog).textContent = g ? 'Rename Group' : 'New Group';
+  qs('#groupId', groupDialog).value = gid||'';
+  qs('#groupName', groupDialog).value = g?.name||'';
+  qs('#deleteGroupBtn', groupDialog).style.display = gid?'inline-flex':'none';
+  groupDialog.showModal();
+}
+groupForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  const gid = qs('#groupId', groupDialog).value;
+  if(gid){
+    const g = state.groups.find(g=>g.id===gid); if(!g) return;
+    g.name = qs('#groupName', groupDialog).value;
+  } else {
+    state.groups.push({id:uid(), name:qs('#groupName', groupDialog).value, tasks:[]});
+  }
+  saveState(); render(); groupDialog.close();
+});
+qs('#deleteGroupBtn', groupDialog).addEventListener('click', ()=>{
+  const gid = qs('#groupId', groupDialog).value;
+  deleteGroup(gid); groupDialog.close();
+});
+function deleteGroup(gid){
+  state.groups = state.groups.filter(g=>g.id!==gid); saveState(); render();
+}
+
+/* ===================== Escape ===================== */
+function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+render();
+</script>
+</body>
+</html>
